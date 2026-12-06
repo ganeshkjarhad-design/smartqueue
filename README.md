@@ -1,5 +1,7 @@
 # SmartQueue
 
+**Live Demo:** https://smartqueue-plum.vercel.app
+
 **No more waiting.** SmartQueue is a digital queue and live token tracking web application for hospitals, banks, and college offices. Visitors book a token online without creating an account, watch their personal glowing flower bloom in a 3D night valley as their turn nears, and receive audio + browser notifications when they are 3 tokens away and when called. Staff manage counters from a PIN-protected dashboard, and public lobby TV boards display live flip-digit updates.
 
 ---
