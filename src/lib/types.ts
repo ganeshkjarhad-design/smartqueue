@@ -35,6 +35,8 @@ export interface QueueToken {
   recalledAt: number | null;
 }
 
+export type PublicQueueToken = Omit<QueueToken, "browserId">;
+
 export interface ServicePublicSummary {
   slug: ServiceSlug;
   name: string;
@@ -55,14 +57,14 @@ export interface ServicePublicSummary {
 
 export interface ServiceDisplayData {
   service: ServicePublicSummary;
-  nowServingToken: QueueToken | null;
-  nextUpTokens: QueueToken[];
-  recentCalled: QueueToken[];
+  nowServingToken: PublicQueueToken | null;
+  nextUpTokens: PublicQueueToken[];
+  recentCalled: PublicQueueToken[];
   storageMode: StorageMode;
 }
 
 export interface TokenStatusResponse {
-  token: QueueToken;
+  token: PublicQueueToken;
   service: ServicePublicSummary;
   peopleAhead: number;
   estimatedWaitMinutes: number;
@@ -73,9 +75,9 @@ export interface TokenStatusResponse {
 
 export interface StaffServiceResponse {
   service: ServicePublicSummary;
-  nowServingToken: QueueToken | null;
-  waitingQueue: QueueToken[];
-  recentHistory: QueueToken[];
+  nowServingToken: PublicQueueToken | null;
+  waitingQueue: PublicQueueToken[];
+  recentHistory: PublicQueueToken[];
   analytics: {
     servedToday: number;
     avgWaitMinutes: number;

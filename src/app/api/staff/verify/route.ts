@@ -1,8 +1,7 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import { handleApiError } from "@/lib/api-helpers";
+import { enforceRateLimit, handleApiError } from "@/lib/api-helpers";
 import { verifyStaffPin } from "@/lib/auth";
-import { checkRateLimit, getClientIp } from "@/lib/rate-limit";
 
 export const dynamic = "force-dynamic";
 
@@ -12,17 +11,14 @@ const verifySchema = z.object({
 
 export async function POST(req: Request) {
   try {
-    const ip = getClientIp(req);
-    const rl = checkRateLimit(`staff-verify:${ip}`, 12, 60_000);
-    if (!rl.allowed) {
-      return NextResponse.json(
-        { error: "Too many PIN attempts. Try again in a minute." },
-        {
-          status: 429,
-          headers: { "Retry-After": String(rl.retryAfterSeconds) },
-        }
-      );
-    }
+    const limited = enforceRateLimit(
+      req,
+      "staff-verify",
+      12,
+      60_000,
+      "Too many PIN attempts. Try again in a minute."
+    );
+    if (limited) return limited;
 
     const body = await req.json();
     const { pin } = verifySchema.parse(body);

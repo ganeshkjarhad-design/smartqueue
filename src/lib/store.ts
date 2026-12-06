@@ -6,6 +6,7 @@ import {
   SERVICES,
 } from "./services-config";
 import type {
+  PublicQueueToken,
   QueueToken,
   ServiceDisplayData,
   ServicePublicSummary,
@@ -185,6 +186,17 @@ function createSeedServiceState(slug: ServiceSlug): ServiceState {
   };
 }
 
+function toPublicToken(token: QueueToken): PublicQueueToken {
+  const { browserId: _omit, ...rest } = token;
+  void _omit;
+  return rest;
+}
+
+/** Reset the in-memory store (used by automated test suites). */
+export function resetStoreForTesting(): void {
+  globalStore.__smartqueueMemoryStore = undefined;
+}
+
 function getMemoryRoot(): MemoryRoot {
   if (!globalStore.__smartqueueMemoryStore) {
     globalStore.__smartqueueMemoryStore = {
@@ -353,9 +365,9 @@ export async function getServiceDisplayData(
 
   return {
     service: summary,
-    nowServingToken,
-    nextUpTokens: waitingQueue.slice(0, 5),
-    recentCalled,
+    nowServingToken: nowServingToken ? toPublicToken(nowServingToken) : null,
+    nextUpTokens: waitingQueue.slice(0, 5).map(toPublicToken),
+    recentCalled: recentCalled.map(toPublicToken),
     storageMode: getStorageMode(),
   };
 }
@@ -427,7 +439,7 @@ export async function bookToken(params: {
     const peopleAhead = Math.max(0, idx) + (nowServingToken ? 1 : 0);
 
     return {
-      token,
+      token: toPublicToken(token),
       service: summary,
       peopleAhead,
       estimatedWaitMinutes: peopleAhead * cfg.avgServiceMinutes,
@@ -469,7 +481,7 @@ export async function getTokenStatus(
         peopleAhead = Math.max(0, idx) + (nowServingToken ? 1 : 0);
       }
       return {
-        token,
+        token: toPublicToken(token),
         service: summary,
         peopleAhead,
         estimatedWaitMinutes: peopleAhead * summary.avgServiceMinutes,
@@ -512,7 +524,7 @@ export async function cancelToken(
       const token = state.tokens.find((t) => t.id === tokenId);
       if (!token) return null;
 
-      if (browserId && token.browserId !== browserId && !token.browserId.startsWith("staff-")) {
+      if (!browserId || (token.browserId !== browserId && !token.browserId.startsWith("staff-"))) {
         throw new StoreError(
           "This token belongs to another browser session.",
           403,
@@ -535,7 +547,7 @@ export async function cancelToken(
       await writeServiceState(slug, state);
       const { summary } = computeStats(slug, state);
       return {
-        token,
+        token: toPublicToken(token),
         service: summary,
         peopleAhead: 0,
         estimatedWaitMinutes: 0,
@@ -569,9 +581,9 @@ export async function getStaffServiceState(
 
   return {
     service: summary,
-    nowServingToken,
-    waitingQueue,
-    recentHistory,
+    nowServingToken: nowServingToken ? toPublicToken(nowServingToken) : null,
+    waitingQueue: waitingQueue.map(toPublicToken),
+    recentHistory: recentHistory.map(toPublicToken),
     analytics: {
       servedToday: completedCount,
       avgWaitMinutes: summary.avgWaitMinutes,

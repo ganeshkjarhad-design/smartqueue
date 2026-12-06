@@ -1,7 +1,6 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import { handleApiError } from "@/lib/api-helpers";
-import { checkRateLimit, getClientIp } from "@/lib/rate-limit";
+import { enforceRateLimit, handleApiError } from "@/lib/api-helpers";
 import { isValidServiceSlug } from "@/lib/services-config";
 import { bookToken, findActiveTokenForBrowser } from "@/lib/store";
 
@@ -23,6 +22,9 @@ const bookSchema = z.object({
 
 export async function GET(req: Request) {
   try {
+    const limited = enforceRateLimit(req, "token-lookup", 120, 60_000);
+    if (limited) return limited;
+
     const { searchParams } = new URL(req.url);
     const service = searchParams.get("service") ?? "";
     const browserId = searchParams.get("browserId") ?? "";
@@ -43,17 +45,14 @@ export async function GET(req: Request) {
 
 export async function POST(req: Request) {
   try {
-    const ip = getClientIp(req);
-    const rl = checkRateLimit(`book-token:${ip}`, 25, 60_000);
-    if (!rl.allowed) {
-      return NextResponse.json(
-        { error: "Too many booking requests. Please wait a moment." },
-        {
-          status: 429,
-          headers: { "Retry-After": String(rl.retryAfterSeconds) },
-        }
-      );
-    }
+    const limited = enforceRateLimit(
+      req,
+      "book-token",
+      25,
+      60_000,
+      "Too many booking requests. Please wait a moment."
+    );
+    if (limited) return limited;
 
     const body = await req.json();
     const parsed = bookSchema.parse(body);

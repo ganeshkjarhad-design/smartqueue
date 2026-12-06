@@ -1,7 +1,6 @@
 import { NextResponse } from "next/server";
-import { handleApiError } from "@/lib/api-helpers";
+import { enforceRateLimit, handleApiError } from "@/lib/api-helpers";
 import { requireStaffPin } from "@/lib/auth";
-import { checkRateLimit, getClientIp } from "@/lib/rate-limit";
 import { isValidServiceSlug } from "@/lib/services-config";
 import { getStaffServiceState } from "@/lib/store";
 
@@ -12,17 +11,8 @@ export async function GET(
   context: { params: Promise<{ service: string }> }
 ) {
   try {
-    const ip = getClientIp(req);
-    const rl = checkRateLimit(`staff-get:${ip}`, 160, 60_000);
-    if (!rl.allowed) {
-      return NextResponse.json(
-        { error: "Too many requests." },
-        {
-          status: 429,
-          headers: { "Retry-After": String(rl.retryAfterSeconds) },
-        }
-      );
-    }
+    const limited = enforceRateLimit(req, "staff-get", 160, 60_000);
+    if (limited) return limited;
 
     const auth = requireStaffPin(req);
     if (!auth.ok) {

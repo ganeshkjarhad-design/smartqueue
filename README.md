@@ -42,6 +42,19 @@ Open `http://localhost:3000`.
 
 ---
 
+## Testing & CI
+
+SmartQueue includes an offline Vitest unit, API route integration, and React Testing Library suite (`tests/`) plus a GitHub Actions workflow (`.github/workflows/ci.yml`):
+
+```bash
+npm test              # Run all 23 unit, integration, and UI component tests
+npm run test:coverage # Run tests with v8 coverage thresholds (80%+ lines/statements/functions)
+npm run typecheck     # TypeScript strict check
+npm run lint          # ESLint check
+```
+
+---
+
 ## Limitations
 
 - **Ephemeral Demo Storage Fallback**: When `UPSTASH_REDIS_REST_URL` and `UPSTASH_REDIS_REST_TOKEN` are not set, SmartQueue uses an in-memory store (`globalThis`), meaning demo queue data resets on server restart or serverless cold starts. A visible `"Demo data may reset"` badge is shown whenever the in-memory store is active.

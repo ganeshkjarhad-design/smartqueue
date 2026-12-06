@@ -1,8 +1,7 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import { handleApiError } from "@/lib/api-helpers";
+import { enforceRateLimit, handleApiError } from "@/lib/api-helpers";
 import { requireStaffPin } from "@/lib/auth";
-import { checkRateLimit, getClientIp } from "@/lib/rate-limit";
 import { isValidServiceSlug } from "@/lib/services-config";
 import { performStaffAction } from "@/lib/store";
 
@@ -26,17 +25,14 @@ export async function POST(
   context: { params: Promise<{ service: string }> }
 ) {
   try {
-    const ip = getClientIp(req);
-    const rl = checkRateLimit(`staff-action:${ip}`, 60, 60_000);
-    if (!rl.allowed) {
-      return NextResponse.json(
-        { error: "Too many staff actions. Please slow down." },
-        {
-          status: 429,
-          headers: { "Retry-After": String(rl.retryAfterSeconds) },
-        }
-      );
-    }
+    const limited = enforceRateLimit(
+      req,
+      "staff-action",
+      60,
+      60_000,
+      "Too many staff actions. Please slow down."
+    );
+    if (limited) return limited;
 
     const auth = requireStaffPin(req);
     if (!auth.ok) {
